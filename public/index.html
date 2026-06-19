@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AeroSched - Premium Tasks & Planner Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Lucide Icons for clean visuals -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lucide-static@0.321.0/font/lucide.min.css">
+</head>
+<body>
+
+  <!-- Top Navigation Header (hidden when unauthenticated) -->
+  <header id="app-header" class="hidden">
+    <div class="logo">
+      <i class="lucide-calendar-days" style="color: #6366f1;"></i>
+      <span>AeroSched</span>
+    </div>
+    <nav class="nav-links">
+      <button class="nav-btn active" onclick="switchView('scheduler-view')">
+        <i class="lucide-layout-dashboard"></i> Scheduler
+      </button>
+      <button class="nav-btn" onclick="switchView('matrix-view')">
+        <i class="lucide-table-properties"></i> Monthly Matrix
+      </button>
+      <button class="nav-btn" onclick="switchView('diary-view')">
+        <i class="lucide-book-open"></i> Media Diary
+      </button>
+      <button class="nav-btn" onclick="switchView('profile-view')">
+        <i class="lucide-user-cog"></i> Profile
+      </button>
+    </nav>
+    <div class="user-profile-badge" onclick="switchView('profile-view')">
+      <div class="avatar" id="header-avatar">U</div>
+      <span id="header-username">Username</span>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main>
+
+    <!-- ========================================== -->
+    <!-- AUTHENTICATION PANELS (LOGIN / REGISTER) -->
+    <!-- ========================================== -->
+    <div id="auth-panel" class="glass-panel auth-container">
+      <div class="auth-tabs">
+        <button id="tab-login-btn" class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tab-register-btn" class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" required placeholder="name@domain.com">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          <i class="lucide-log-in"></i> Sign In
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="register-username">Username</label>
+          <input type="text" id="register-username" required placeholder="JohnDoe">
+        </div>
+        <div class="form-group">
+          <label for="register-email">Email Address</label>
+          <div class="input-with-button">
+            <input type="email" id="register-email" required placeholder="name@domain.com">
+            <button type="button" class="btn btn-secondary btn-small" onclick="sendRegisterOTP()">Send OTP</button>
+          </div>
+          <span id="register-otp-msg" class="otp-status-msg"></span>
+        </div>
+        <div class="form-group">
+          <label for="register-otp">OTP Verification Code</label>
+          <input type="text" id="register-otp" required placeholder="6-Digit Code" maxlength="6">
+        </div>
+        <div class="form-group">
+          <label for="register-password">Password</label>
+          <input type="password" id="register-password" required placeholder="Minimum 6 characters">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          <i class="lucide-user-plus"></i> Complete Register
+        </button>
+      </form>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCHEDULER DASHBOARD VIEW -->
+    <!-- ========================================== -->
+    <div id="scheduler-view" class="dashboard-grid view-panel hidden">
+      <!-- Main Scheduler Timeline -->
+      <div class="glass-panel scheduler-panel">
+        <div class="panel-header">
+          <h2>Daily Scheduler Timeline</h2>
+          <div class="date-selector">
+            <button class="btn btn-secondary btn-small" onclick="adjustDate(-1)">
+              <i class="lucide-chevron-left"></i>
+            </button>
+            <input type="date" id="scheduler-date" onchange="loadDailyTasks()">
+            <button class="btn btn-secondary btn-small" onclick="adjustDate(1)">
+              <i class="lucide-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic task list -->
+        <div id="task-list" class="task-list">
+          <!-- Loaded dynamically via app.js -->
+        </div>
+      </div>
+
+      <!-- Sidebar Controls (Add Task + Stats) -->
+      <div class="sidebar">
+        <!-- Add Task Card -->
+        <div class="glass-panel add-task-card">
+          <h3 style="margin-bottom: 1.2rem;"><i class="lucide-plus-circle" style="color: #6366f1;"></i> Add Daily Task</h3>
+          <form id="add-task-form" onsubmit="handleAddTask(event)">
+            <div class="form-group">
+              <label for="task-title">Task Title / Description</label>
+              <input type="text" id="task-title" required placeholder="E.g. Exercise, Code project">
+            </div>
+
+            <div class="form-group">
+              <label for="task-type">Task Frequency</label>
+              <select id="task-type" onchange="toggleAddTaskType()">
+                <option value="one-time">One-Time / Deadline task</option>
+                <option value="daily">Daily Schedule</option>
+                <option value="recurring">Selected Days Schedule</option>
+              </select>
+            </div>
+
+            <div id="recurring-days-field" class="form-group hidden">
+              <label>Select Scheduled Days</label>
+              <div class="days-selector">
+                <label class="day-checkbox"><input type="checkbox" value="Sun"><span>Sun</span></label>
+                <label class="day-checkbox"><input type="checkbox" value="Mon"><span>Mon</span></label>
+                <label class="day-checkbox"><input type="checkbox" value="Tue"><span>Tue</span></label>
+                <label class="day-checkbox"><input type="checkbox" value="Wed"><span>Wed</span></label>
+                <label class="day-checkbox"><input type="checkbox" value="Thu"><span>Thu</span></label>
+                <label class="day-checkbox"><input type="checkbox" value="Fri"><span>Fri</span></label>
+                <label class="day-checkbox"><input type="checkbox" value="Sat"><span>Sat</span></label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="task-deadline">Deadline Time</label>
+              <input type="time" id="task-deadline" required value="18:00">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+              <i class="lucide-plus"></i> Save Task
+            </button>
+          </form>
+        </div>
+
+        <!-- Statistics & Date Filter Card -->
+        <div class="glass-panel stats-card">
+          <h3><i class="lucide-line-chart" style="color: #10b981;"></i> Progress Statistics</h3>
+          <div class="stats-grid">
+            <div class="stat-item stat-today">
+              <div class="stat-label-container">
+                <span>Today's Progress</span>
+                <span id="stat-today-val">0%</span>
+              </div>
+              <div class="stat-progress-bar">
+                <div class="stat-progress" id="stat-today-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="stat-item stat-week">
+              <div class="stat-label-container">
+                <span>Weekly Average (7d)</span>
+                <span id="stat-week-val">0%</span>
+              </div>
+              <div class="stat-progress-bar">
+                <div class="stat-progress" id="stat-week-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <div class="stat-item stat-month">
+              <div class="stat-label-container">
+                <span>Monthly Average (30d)</span>
+                <span id="stat-month-val">0%</span>
+              </div>
+              <div class="stat-progress-bar">
+                <div class="stat-progress" id="stat-month-bar" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Custom duration range progress filter -->
+            <div class="date-filter-section">
+              <label>Custom Duration Filter</label>
+              <div class="date-inputs">
+                <input type="date" id="stats-start-date">
+                <input type="date" id="stats-end-date">
+              </div>
+              <button class="btn btn-secondary btn-small" onclick="loadCustomStats()">
+                <i class="lucide-filter"></i> Apply Filter
+              </button>
+              <div class="stat-item stat-range hidden" id="stat-range-container">
+                <div class="stat-label-container">
+                  <span>Selected Duration Avg</span>
+                  <span id="stat-range-val">0%</span>
+                </div>
+                <div class="stat-progress-bar">
+                  <div class="stat-progress" id="stat-range-bar" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MONTHLY PROGRESS MATRIX VIEW -->
+    <!-- ========================================== -->
+    <div id="matrix-view" class="glass-panel matrix-panel view-panel hidden">
+      <div class="matrix-filters">
+        <h2>Monthly Activities Matrix</h2>
+        <div class="date-selector">
+          <select id="matrix-year" onchange="loadMonthlyMatrix()"></select>
+          <select id="matrix-month" onchange="loadMonthlyMatrix()">
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Matrix Grid Table -->
+      <div class="matrix-table-container">
+        <table class="matrix-table" id="matrix-table">
+          <!-- Populated dynamically via app.js -->
+        </table>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MEDIA DIARY VIEW -->
+    <!-- ========================================== -->
+    <div id="diary-view" class="glass-panel diary-panel view-panel hidden">
+      <div class="panel-header">
+        <h2>Daily Media Diary & Journal</h2>
+        <div class="date-selector">
+          <input type="date" id="diary-date" onchange="loadDailyDiary()">
+        </div>
+      </div>
+
+      <div class="diary-editor-container">
+        <!-- Editor Left -->
+        <div class="diary-main-editor">
+          <div class="form-group">
+            <label for="diary-content">What did you achieve today? (Write your thoughts...)</label>
+            <textarea id="diary-content" rows="10" placeholder="Type text entry here..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="saveDiaryEntry()">
+            <i class="lucide-save"></i> Save Diary Entry
+          </button>
+        </div>
+
+        <!-- Media Upload Sidebar Right -->
+        <div class="diary-media-sidebar">
+          <h3>Media Attachment</h3>
+          <div class="file-upload-zone" onclick="document.getElementById('diary-file-input').click()">
+            <i class="lucide-upload-cloud upload-icon"></i>
+            <p>Upload Image or Video</p>
+            <span style="font-size: 0.75rem; color: var(--text-secondary);">Click to choose file</span>
+            <input type="file" id="diary-file-input" accept="image/*,video/*" onchange="handleDiaryFileSelected()">
+          </div>
+
+          <div id="selected-file-preview" class="hidden">
+            <p style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.3rem;">Selected File:</p>
+            <div class="media-item-pill" style="margin-bottom: 0.5rem;">
+              <span class="media-name-txt" id="selected-file-name">file.jpg</span>
+              <button class="btn-close" onclick="clearSelectedDiaryFile(event)">&times;</button>
+            </div>
+          </div>
+
+          <div id="diary-saved-media-section" class="hidden">
+            <p style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-color);">Uploaded Media:</p>
+            <div id="saved-media-list" class="uploaded-files-list">
+              <!-- Dynamically populated links -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- USER PROFILE VIEW & EDIT -->
+    <!-- ========================================== -->
+    <div id="profile-view" class="glass-panel profile-panel view-panel hidden">
+      <div class="profile-header">
+        <div class="profile-avatar-large" id="profile-avatar-char">U</div>
+        <div>
+          <h2 id="profile-display-name">Username</h2>
+          <p id="profile-display-email" style="color: var(--text-secondary);">name@domain.com</p>
+        </div>
+        <button class="btn btn-danger btn-small" style="margin-left: auto;" onclick="handleLogout()">
+          <i class="lucide-log-out"></i> Sign Out
+        </button>
+      </div>
+
+      <div class="profile-details-grid">
+        <!-- Edit Profile (Username/Email) -->
+        <div class="profile-sub-section">
+          <h3>Update Profile Details</h3>
+          
+          <!-- Username form -->
+          <form onsubmit="handleUpdateUsername(event)">
+            <div class="form-group">
+              <label for="profile-username">Username</label>
+              <input type="text" id="profile-username" required>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-small">Update Name</button>
+          </form>
+
+          <hr style="border-color: rgba(255, 255, 255, 0.05); margin: 1rem 0;">
+
+          <!-- Email form -->
+          <form onsubmit="handleUpdateEmail(event)">
+            <div class="form-group">
+              <label for="profile-email">New Email Address</label>
+              <div class="input-with-button">
+                <input type="email" id="profile-email" required placeholder="newemail@domain.com">
+                <button type="button" class="btn btn-secondary btn-small" onclick="sendProfileEmailOTP()">Send OTP</button>
+              </div>
+              <span id="profile-email-otp-msg" class="otp-status-msg"></span>
+            </div>
+            <div class="form-group">
+              <label for="profile-email-otp">OTP Code</label>
+              <input type="text" id="profile-email-otp" required placeholder="6-digit verification code" maxlength="6">
+            </div>
+            <button type="submit" class="btn btn-primary btn-small">Verify & Update Email</button>
+          </form>
+        </div>
+
+        <!-- Edit Password -->
+        <div class="profile-sub-section">
+          <h3>Change Account Password</h3>
+          <form onsubmit="handleUpdatePassword(event)">
+            <div class="form-group">
+              <label>Verification Email (Current)</label>
+              <div class="input-with-button">
+                <input type="email" id="profile-password-current-email" disabled>
+                <button type="button" class="btn btn-secondary btn-small" onclick="sendProfilePasswordOTP()">Send OTP</button>
+              </div>
+              <span id="profile-password-otp-msg" class="otp-status-msg"></span>
+            </div>
+            <div class="form-group">
+              <label for="profile-password-otp">OTP Code</label>
+              <input type="text" id="profile-password-otp" required placeholder="6-digit verification code" maxlength="6">
+            </div>
+            <div class="form-group">
+              <label for="profile-new-password">New Password</label>
+              <input type="password" id="profile-new-password" required placeholder="Minimum 6 characters">
+            </div>
+            <button type="submit" class="btn btn-primary btn-small">Verify & Update Password</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- MODAL / OVERLAY POPUPS (ALARMS & LIGHTBOX) -->
+  <!-- ========================================== -->
+  
+  <!-- Task Alarm Warning Overlay -->
+  <div id="alarm-overlay" class="modal-overlay">
+    <div class="glass-panel modal-card alarm-modal">
+      <div class="alarm-icon-container">
+        <i class="lucide-alarm-clock"></i>
+      </div>
+      <div class="text-center">
+        <h2 style="color: var(--danger-color); margin-bottom: 0.5rem;" id="alarm-headline">Task Warning Alarm!</h2>
+        <p style="font-size: 1.1rem; margin-bottom: 1rem;" id="alarm-message">You have an upcoming deadline task that is not completed yet!</p>
+        <div style="background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+          <h3 id="alarm-task-title">Task Title</h3>
+          <p id="alarm-task-time" style="color: var(--text-secondary); margin-top: 0.3rem;">Deadline: 18:30</p>
+        </div>
+      </div>
+      <div class="flex-row-gap" style="justify-content: center;">
+        <button class="btn btn-accent" onclick="completeAlarmTask()">
+          <i class="lucide-check-circle"></i> Complete Work
+        </button>
+        <button class="btn btn-secondary" onclick="dismissAlarm()">
+          Dismiss Alarm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Lightbox Preview Modal -->
+  <div id="lightbox-overlay" class="modal-overlay" onclick="closeLightbox()">
+    <button class="modal-close-btn">&times;</button>
+    <div class="media-preview-container" onclick="event.stopPropagation()">
+      <!-- Populated dynamically (img or video) -->
+    </div>
+  </div>
+
+  <!-- Toast Notification System Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Script logic -->
+  <script src="app.js"></script>
+</body>
+</html>
